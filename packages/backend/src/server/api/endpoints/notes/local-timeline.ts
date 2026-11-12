@@ -160,10 +160,10 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 		const config = loadConfig();
 		if (config.replaceLTLtoTagTL && config.defaultHashtag) {
-			query.andWhere('(note.visibility = \'public\')');
+			query.andWhere('(note.visibility = \'public\') AND (note.channelId IS NULL)');
 			query.andWhere(`'{"${normalizeTag(config.defaultHashtag)}"}' <@ note.tags`);
 		} else {
-			query.andWhere('(note.visibility = \'public\') AND (note.userHost IS NULL)');
+			query.andWhere('(note.visibility = \'public\') AND (note.userHost IS NULL) AND (note.channelId IS NULL)');
 		}
 
 		this.queryService.generateVisibilityQuery(query, me);
