@@ -619,13 +619,14 @@ export class NoteCreateService implements OnApplicationShutdown {
 		tags = tags.filter(tag => Array.from(tag).length <= 128).splice(0, 32);
 
 		// デフォルトタグを付与する
-		if (this.config.defaultHashtag && this.userEntityService.isLocalUser(user)) {
+		const defaultHashtag = this.config.defaultHashtag ? normalizeTag(this.config.defaultHashtag) : null;
+		if (defaultHashtag && this.userEntityService.isLocalUser(user)) {
 			// リプライでも、チャンネル宛でもない
 			if (!data.reply && !data.channel) {
 				// ローカル限定でなく、public投稿であり、Renoteでない
 				if (!data.localOnly && data.visibility === 'public' && !(data.renote && !data.text)) {
 					// デフォタグがついてない
-					if (!tags.includes(this.config.defaultHashtag)) {
+					if (!tags.some(tag => normalizeTag(tag) === defaultHashtag)) {
 						// タグを付与する
 
 						// 投稿内容がNullのときがある（画像添付のみの場合など）。そのときは初期化しておく
@@ -644,7 +645,7 @@ export class NoteCreateService implements OnApplicationShutdown {
 							if (!data.text.endsWith('\n')) data.text += '\n';
 						}
 						data.text += ` #${this.config.defaultHashtag}`;
-						tags.push(this.config.defaultHashtag);
+						tags.push(defaultHashtag);
 					}
 				}
 			}
@@ -1123,6 +1124,7 @@ export class NoteCreateService implements OnApplicationShutdown {
 
 	@bindThis
 	private async pushToTl(note: MiNote, user: { id: MiUser['id']; host: MiUser['host']; }) {
+		const defaultHashtag = this.config.defaultHashtag ? normalizeTag(this.config.defaultHashtag) : null;
 		if (!this.meta.enableFanoutTimeline) return;
 
 		const r = this.redisForTimelines.pipeline();
@@ -1247,7 +1249,7 @@ export class NoteCreateService implements OnApplicationShutdown {
 			}
 
 			// デフォルトハッシュタグ対応、LTLにPublicなタグ付き投稿を混ぜ込む
-			if (this.config.replaceLTLtoTagTL && note.visibility === 'public' && this.config.defaultHashtag && note.tags.includes(this.config.defaultHashtag)) {
+			if (this.config.replaceLTLtoTagTL && defaultHashtag && note.visibility === 'public' && note.tags.includes(defaultHashtag)) {
 				this.fanoutTimelineService.push('localTimeline', note.id, 1000, r);
 				if (note.fileIds.length > 0) {
 					this.fanoutTimelineService.push('localTimelineWithFiles', note.id, 500, r);

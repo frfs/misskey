@@ -15,7 +15,7 @@ import type { JsonObject } from '@/misc/json-value.js';
 import Channel, { type ChannelRequest } from '../channel.js';
 import { REQUEST } from '@nestjs/core';
 import { loadConfig } from '@/config.js';
-import type { Config } from '@/config.js';
+import { normalizeTag } from '@/misc/normalize-tag.js';
 
 @Injectable({ scope: Scope.TRANSIENT })
 export class HybridTimelineChannel extends Channel {
@@ -60,7 +60,8 @@ export class HybridTimelineChannel extends Channel {
 		if (this.withFiles && (note.fileIds == null || note.fileIds.length === 0)) return;
 
 		const config = loadConfig();
-		if (config.replaceLTLtoTagTL && config.defaultHashtag) {
+		const defaultHashtag = config.defaultHashtag ? normalizeTag(config.defaultHashtag) : null;
+		if (config.replaceLTLtoTagTL && defaultHashtag) {
 			// チャンネルの投稿ではなく、自分自身の投稿 または
 			// チャンネルの投稿ではなく、その投稿のユーザーをフォローしている または
 			// チャンネルの投稿ではなく、指定タグの付いた投稿 または
@@ -68,7 +69,7 @@ export class HybridTimelineChannel extends Channel {
 			if (!(
 				(note.channelId == null && isMe) ||
 				(note.channelId == null && Object.hasOwn(this.following, note.userId)) ||
-				(note.channelId == null && (note.tags?.includes(config.defaultHashtag) && note.visibility === 'public')) ||
+				(note.channelId == null && (note.tags?.includes(defaultHashtag) && note.visibility === 'public')) ||
 				(note.channelId != null && this.followingChannels.has(note.channelId))
 			)) return;
 		} else {

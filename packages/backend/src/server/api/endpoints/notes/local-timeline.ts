@@ -84,6 +84,10 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		super(meta, paramDef, async (ps, me) => {
 			const untilId = ps.untilId ?? (ps.untilDate ? this.idService.gen(ps.untilDate!) : null);
 			const sinceId = ps.sinceId ?? (ps.sinceDate ? this.idService.gen(ps.sinceDate!) : null);
+			const config = loadConfig();
+			const defaultHashtag = config.replaceLTLtoTagTL && config.defaultHashtag
+				? normalizeTag(config.defaultHashtag)
+				: null;
 
 			const policies = await this.roleService.getUserPolicies(me ? me.id : null);
 			if (!policies.ltlAvailable) {
@@ -122,7 +126,11 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					: ps.withReplies ? ['localTimeline', 'localTimelineWithReplies']
 					: me ? ['localTimeline', `localTimelineWithReplyTo:${me.id}`]
 					: ['localTimeline'],
-				alwaysIncludeMyNotes: true,
+				alwaysIncludeMyNotes: defaultHashtag == null,
+				noteFilter: defaultHashtag == null ? undefined : note =>
+					note.visibility === 'public' &&
+					note.channelId == null &&
+					note.tags.includes(defaultHashtag),
 				excludePureRenotes: !ps.withRenotes,
 				dbFallback: async (untilId, sinceId, limit) => await this.getFromDb({
 					untilId,
@@ -161,7 +169,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		const config = loadConfig();
 		if (config.replaceLTLtoTagTL && config.defaultHashtag) {
 			query.andWhere('(note.visibility = \'public\') AND (note.channelId IS NULL)');
-			query.andWhere(`'{"${normalizeTag(config.defaultHashtag)}"}' <@ note.tags`);
+			query.andWhere(':tag <@ note.tags', { tag: [normalizeTag(config.defaultHashtag)] });
 		} else {
 			query.andWhere('(note.visibility = \'public\') AND (note.userHost IS NULL) AND (note.channelId IS NULL)');
 		}

@@ -1114,6 +1114,20 @@ describe('Timelines', () => {
 		});
 
 		describe('Local TL', () => {
+			test.skipIf(!(loadConfig().replaceLTLtoTagTL && loadConfig().defaultHashtag))('タグTLモードではタグなしの投稿を含めない', async () => {
+				const [alice, bob] = await Promise.all([signup(), signup()]);
+
+				const taggedNote = await post(alice, { text: 'tagged' });
+				const untaggedNote = await post(alice, { text: 'local only', localOnly: true });
+
+				await vi.waitFor(async () => {
+					const res = await api('notes/local-timeline', { limit: 100 }, bob);
+
+					assert.strictEqual(res.body.some(note => note.id === taggedNote.id), true);
+					assert.strictEqual(res.body.some(note => note.id === untaggedNote.id), false);
+				}, waitForPushToTlOptions);
+			});
+
 			test('visibility: home なノートが含まれない', async () => {
 				const [alice, bob, carol] = await Promise.all([signup(), signup(), signup()]);
 

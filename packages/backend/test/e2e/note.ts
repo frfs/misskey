@@ -61,6 +61,14 @@ describe('Note', () => {
 		assert.strictEqual(res.body.createdNote.text, text);
 	});
 
+	test.skipIf(!defaultHashtag)('デフォルトハッシュタグは大文字小文字を区別せず重複しない', async () => {
+		const text = `test #${defaultHashtag!.toUpperCase()}`;
+		const res = await api('notes/create', { text }, alice);
+
+		assert.strictEqual(res.status, 200);
+		assert.strictEqual(res.body.createdNote.text, text);
+	});
+
 	test('返信にはデフォルトハッシュタグを付与しない', async () => {
 		const parent = await post(alice, { text: 'parent' });
 		const res = await api('notes/create', { text: 'reply', replyId: parent.id }, alice);

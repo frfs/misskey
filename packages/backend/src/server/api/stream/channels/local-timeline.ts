@@ -16,7 +16,7 @@ import Channel, { type ChannelRequest } from '../channel.js';
 import { REQUEST } from '@nestjs/core';
 import { DI } from '@/di-symbols.js';
 import { loadConfig } from '@/config.js';
-import type { Config } from '@/config.js';
+import { normalizeTag } from '@/misc/normalize-tag.js';
 
 @Injectable({ scope: Scope.TRANSIENT })
 export class LocalTimelineChannel extends Channel {
@@ -59,7 +59,7 @@ export class LocalTimelineChannel extends Channel {
 
 		const config = loadConfig();
 		if (config.replaceLTLtoTagTL && config.defaultHashtag) {
-			if (!note.tags || !note.tags.includes(config.defaultHashtag)) return;
+			if (!note.tags || !note.tags.includes(normalizeTag(config.defaultHashtag))) return;
 		} else {
 			if (note.user.host !== null) return;
 		}
